@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MultiPiP 멀티뷰 — 여러 방송을 한 화면에</title>
+<meta name="description" content="YouTube·Twitch·SOOP·치지직을 한 화면 그리드로 동시에 보는 크롬 확장 프로그램." />
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--text:#e8eaed;--muted:#9aa0aa;--accent:#3b82f6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+  .wrap{max-width:820px;margin:0 auto;padding:56px 20px 80px}
+  .logo{width:72px;height:72px;border-radius:16px;background:#171a21;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;margin-bottom:20px}
+  .logo span{border-radius:5px}.logo span:nth-child(1),.logo span:nth-child(4){background:var(--accent)}.logo span:nth-child(2),.logo span:nth-child(3){background:#78849a}
+  h1{font-size:32px;margin:0 0 6px}
+  .lead{color:var(--muted);font-size:16px;margin:0 0 28px}
+  .btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:10px;font-size:15px}
+  .btn.ghost{background:#222733;border:1px solid var(--line);margin-left:8px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:26px 0}
+  h2{font-size:20px;margin:0 0 12px}
+  ol{margin:0;padding-left:20px}ol li{margin:7px 0}
+  ul{margin:8px 0;padding-left:18px}ul li{margin:5px 0;color:#cfd3da}
+  code{background:#0c0e12;border:1px solid var(--line);border-radius:5px;padding:2px 7px;font-size:13px}
+  .note{color:var(--muted);font-size:13px}
+  .warn{background:#231a12;border-color:#4a3a24;color:#e8d8c0}
+  footer{color:var(--muted);font-size:13px;margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+  a{color:#7fb5e3}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><span></span><span></span><span></span><span></span></div>
+  <h1>MultiPiP 멀티뷰</h1>
+  <p class="lead">여러 실시간 방송(YouTube · Twitch · SOOP · 치지직)과 직접 영상(m3u8·mp4)을 한 화면 그리드로 동시에. 서버 없이 크롬 확장 하나로.</p>
+  <a class="btn" id="dlBtn" href="#">확장 다운로드 (.zip)</a>
+  <a class="btn ghost" id="repoBtn" href="#">GitHub 저장소</a>
+
+  <div class="card">
+    <h2>설치 방법 (개발자 모드)</h2>
+    <ol>
+      <li>위 버튼으로 <b>.zip</b>을 받아 압축을 풉니다.</li>
+      <li>크롬 주소창에 <code>chrome://extensions</code> 입력.</li>
+      <li>우측 상단 <b>개발자 모드</b> 켜기.</li>
+      <li><b>압축해제된 확장 프로그램을 로드합니다</b> 클릭 → 압축 푼 폴더 선택.</li>
+      <li>툴바의 확장 아이콘을 누르면 멀티뷰가 열립니다.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>주요 기능</h2>
+    <ul>
+      <li>여러 방송 동시 시청 그리드 (타일 이동·크기 조절)</li>
+      <li>치지직·SOOP·트위치 깔끔 재생 (자체 UI 없이 영상만)</li>
+      <li>전체화면 / PiP(항상 위) / 스포트라이트</li>
+      <li>타일별 볼륨·음소거, 방송별 음량 기억</li>
+      <li>멀티 창(관제실) + 창 간 방송 이동(⤴) + 주소 복사</li>
+      <li>레이아웃 저장/불러오기</li>
+    </ul>
+  </div>
+
+  <div class="card warn">
+    <h2>화질 안내 (SOOP)</h2>
+    <p class="note" style="color:inherit">SOOP은 한국 IP에서 "그리드 네트워크"(고화질 스트리머 설치)를 거치지 않은 외부 재생을 540p로 제한합니다. 이 확장을 포함한 모든 외부 HLS 도구가 동일한 제약을 받으며, 클라이언트에서 우회할 수 없습니다.</p>
+  </div>
+
+  <p class="note">비공식 API를 사용하므로 플랫폼 구조 변경 시 동작이 멈출 수 있습니다. DRM 서비스(넷플릭스·티빙·쿠팡플레이 등)는 지원하지 않습니다. 개인 학습·편의용 도구이며 각 플랫폼 약관을 준수해 사용하세요.</p>
+
+  <footer>
+    NERD LOG · 개발노트 · MIT License<br/>
+    <span id="madeIn"></span>
+  </footer>
+</div>
+<script>
+  // GitHub Pages(project page)에서 자동으로 이 저장소의 Releases/저장소 링크 생성
+  (function(){
+    try{
+      var host=location.hostname;           // <user>.github.io
+      var seg=location.pathname.split('/').filter(Boolean);
+      var user=host.split('.')[0];
+      var repo=seg.length?seg[0]:"";
+      if(user && repo && host.indexOf("github.io")>=0){
+        var repoUrl="https://github.com/"+user+"/"+repo;
+        document.getElementById("dlBtn").href=repoUrl+"/archive/refs/heads/main.zip";
+        document.getElementById("repoBtn").href=repoUrl;
+        document.getElementById("madeIn").textContent=user+"/"+repo;
+      } else {
+        // 로컬/기타: Releases 페이지 안내
+        document.getElementById("dlBtn").href="https://github.com";
+        document.getElementById("repoBtn").href="https://github.com";
+      }
+    }catch(e){}
+  })();
+</script>
+</body>
+</html>

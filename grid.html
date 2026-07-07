@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MultiPiP 멀티뷰</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--text:#e8eaed;--muted:#9aa0aa;--accent:#3b82f6;--danger:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 18px 50px}
+  h1{font-size:22px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .rowf{display:flex;gap:8px;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:220px;background:#0c0e12;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px 12px;font-size:14px}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  button{background:#222733;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 13px;font-size:14px;cursor:pointer;transition:.15s}
+  button:hover{background:#2c3340}
+  button.primary{background:var(--accent);border-color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .quick button{font-size:12px;padding:6px 10px;background:#0c0e12}
+  .hint{color:var(--muted);font-size:12px;margin:8px 0 0}
+  .list{margin:14px 0 0;display:flex;flex-direction:column;gap:7px}
+  .item{display:flex;align-items:center;gap:10px;background:#0c0e12;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;flex-shrink:0}
+  .b-yt{background:#3a1416;color:#ff8a8a}.b-tw{background:#2a1a3a;color:#c9a8ff}.b-vid{background:#10241c;color:#7fe3bf}.b-cz{background:#0e2a1c;color:#67e8a0}.b-sp{background:#10243a;color:#7fb5e3}
+  .item .name{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfd3da}
+  .item .copy{background:#222733;border:1px solid var(--line);color:var(--muted);border-radius:6px;font-size:11px;padding:3px 9px;flex-shrink:0;cursor:pointer}
+  .item .copy:hover{color:var(--text);background:#2c3340}
+  .item .del{background:none;border:none;color:var(--muted);padding:4px 8px;font-size:15px}
+  .item .del:hover{color:var(--danger)}
+  .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .settings{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .settings summary{cursor:pointer;color:var(--muted);font-size:13px;user-select:none;list-style:none}
+  .settings summary::-webkit-details-marker{display:none}
+  .settings summary::before{content:"⚙ ";}
+  .settings summary:hover{color:var(--text)}
+  .set-row{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#cfd3da}
+  .set-row input[type=number]{width:66px;background:#0c0e12;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:5px 8px;font-size:13px}
+  .set-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .set-hint{color:var(--muted);font-size:11px;margin:6px 0 0 0}
+
+  #board{position:relative;width:100%;height:600px;background:#0b0d11;border:1px solid #2a2f3a;border-radius:12px;overflow:hidden;margin-top:8px}
+  #board:fullscreen{height:100vh;border:0;border-radius:0;margin:0}
+  #board *{box-sizing:border-box}
+  .tbar-zone{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:150px;height:36px;z-index:9998;display:flex;align-items:flex-end;justify-content:center}
+  .tbar-zone::before{content:"";width:46px;height:5px;margin-bottom:5px;border-radius:3px;background:rgba(255,255,255,.4);transition:opacity .18s}
+  .tbar-zone:hover::before{opacity:0}
+  .tbar{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;z-index:9999;display:flex;gap:8px;padding:6px 8px;background:rgba(8,10,14,.8);border-radius:8px;opacity:0;transition:opacity .18s;pointer-events:none}
+  .tbar-zone:hover ~ .tbar, .tbar:hover{opacity:1;pointer-events:auto}
+  .tbar button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:6px;font-size:12px;padding:5px 10px;cursor:pointer}
+  .tbar button:hover{background:rgba(255,255,255,.28)}
+  .tile{position:absolute;background:#000;border:1px solid #2a2f3a;border-radius:8px;overflow:hidden}
+  .tile.main{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.5)}
+  .bar{position:absolute;left:0;right:0;top:0;z-index:10;display:flex;align-items:center;gap:6px;padding:7px 9px;background:rgba(8,10,14,.72);color:#fff;cursor:move;opacity:0;transition:opacity .2s ease .5s;pointer-events:auto}
+  .tile:hover .bar{opacity:1;transition-delay:0s}
+  .bar .t{font-size:11px;color:#e8eaed;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar input[type=range]{width:90px}
+  .bar button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:5px;font-size:11px;padding:2px 7px;cursor:pointer}
+  .media{position:absolute;inset:0;background:#000}
+  .media iframe,.media video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+  .yt-click{position:absolute;inset:0;z-index:6;cursor:pointer;background:transparent}
+  .rh{position:absolute;width:20px;height:20px;z-index:35;opacity:0;pointer-events:none;transition:opacity .15s}
+  .tile:hover .rh{opacity:1;pointer-events:auto}
+  .rh.br{right:0;bottom:0;cursor:nwse-resize}
+  .rh.bl{left:0;bottom:0;cursor:nesw-resize}
+  .rh.tr{right:0;top:0;cursor:nesw-resize}
+  .rh.tl{left:0;top:0;cursor:nwse-resize}
+  .rh.br::after{content:'';position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-right:2px solid #cdd3dc;border-bottom:2px solid #cdd3dc}
+  .rh.bl::after{content:'';position:absolute;left:3px;bottom:3px;width:9px;height:9px;border-left:2px solid #cdd3dc;border-bottom:2px solid #cdd3dc}
+  .rh.tr::after{content:'';position:absolute;right:3px;top:3px;width:9px;height:9px;border-right:2px solid #cdd3dc;border-top:2px solid #cdd3dc}
+  .rh.tl::after{content:'';position:absolute;left:3px;top:3px;width:9px;height:9px;border-left:2px solid #cdd3dc;border-top:2px solid #cdd3dc}
+  #board.mp-dragging .media{pointer-events:none}
+  .sendmenu{position:fixed;z-index:100000;background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:6px;min-width:184px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:4px}
+  .sendmenu .sm-title{font-size:11px;color:#9aa0aa;padding:4px 8px}
+  .sendmenu button{background:#222733;border:1px solid #2a2f3a;color:#e8eaed;border-radius:7px;font-size:13px;padding:8px 10px;cursor:pointer;text-align:left}
+  .sendmenu button:hover{background:#2c3340}
+  .sendmenu .sm-new{color:#7fb5e3}
+  .sendmenu .sm-none{font-size:12px;color:#9aa0aa;padding:6px 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MultiPiP 멀티뷰</h1>
+  <p class="sub">여러 방송을 한 화면 그리드로. 전체화면(풀사이즈·깔끔) 또는 PiP(항상 위) 둘 다 지원 · 서버 불필요.</p>
+
+  <div class="card">
+    <div class="rowf">
+      <input type="text" id="url" placeholder="YouTube · Twitch · SOOP · 치지직 · 직접 영상(m3u8/mp4) URL 붙여넣기" />
+      <button class="primary" id="add">추가</button>
+    </div>
+    <div class="quick">
+      <span style="color:var(--muted);font-size:12px;align-self:center">샘플:</span>
+      <button data-s="https://www.youtube.com/watch?v=jfKfPfyJRdk">YouTube LoFi</button>
+      <button data-s="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">HLS 샘플</button>
+      <button data-s="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">mp4 샘플</button>
+    </div>
+    <p class="hint" id="hlsHint"></p>
+
+    <div class="list" id="list"></div>
+
+    <div class="actions">
+      <button class="primary" id="fs" disabled>전체화면으로 보기</button>
+      <button id="pip" disabled>PiP로 보기(항상 위)</button>
+      <button id="grid" disabled>그리드 정렬</button>
+      <button id="spot" disabled>스포트라이트</button>
+      <button id="clear" disabled>비우기</button>
+      <button id="newwin">🖥 새 창으로 열기</button>
+    </div>
+
+    <details class="settings">
+      <summary>설정</summary>
+      <div class="set-row">
+        <label for="setDefaultVol">새 방송 기본 음량</label>
+        <input type="number" id="setDefaultVol" min="0" max="100" value="50" /> <span style="color:var(--muted)">%</span>
+      </div>
+      <div class="set-row">
+        <label><input type="checkbox" id="setRemember" /> 방송별 음량 기억하기</label>
+      </div>
+      <p class="set-hint">방송별 음량 기억을 켜면, 채널마다 마지막으로 설정한 음량을 저장했다가 다음에 그 음량으로 재생합니다. (끄면 항상 기본 음량으로 시작)</p>
+      <div class="set-row">
+        <button id="setClearVol" style="font-size:12px;padding:5px 10px">기억된 음량 모두 초기화</button>
+      </div>
+      <div class="set-row" style="margin-top:18px"><strong style="font-size:12px;color:#cfd3da">레이아웃 — 창별 방송 구성 저장</strong></div>
+      <div class="set-row" style="flex-wrap:wrap">
+        <input type="text" id="layoutName" placeholder="레이아웃 이름" style="flex:none;width:150px;min-width:120px;background:#0c0e12;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 9px;font-size:13px" />
+        <button id="layoutSave" style="font-size:12px;padding:5px 10px">현재 구성 저장</button>
+      </div>
+      <div class="set-row" style="flex-wrap:wrap">
+        <select id="layoutList" style="background:#0c0e12;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 9px;font-size:13px;min-width:150px"></select>
+        <button id="layoutLoad" style="font-size:12px;padding:5px 10px">불러오기</button>
+        <button id="layoutDel" style="font-size:12px;padding:5px 10px">삭제</button>
+      </div>
+      <p class="set-hint">현재 창에 띄운 방송들과 배치를 이름 붙여 저장해두고, 나중에 그대로 불러올 수 있어요. (관제실 세팅 유지용)</p>
+    </details>
+  </div>
+
+  <p class="hint" style="margin-top:14px">
+    조작: 타일 상단 바 드래그=이동, 모서리=크기, 슬라이더=볼륨, <b>🔊</b>=음소거, <b>↻</b>=새로고침, <b>크게</b>=메인 전환, <b>✕</b>=닫기.
+    전체화면 중에는 화면 맨 아래 가운데에 마우스를 올리면 컨트롤이 나타납니다. (Esc로 종료)
+  </p>
+
+  <div id="board"></div>
+</div>
+
+<script src="hls.min.js"></script>
+<script src="grid.js"></script>
+</body>
+</html>

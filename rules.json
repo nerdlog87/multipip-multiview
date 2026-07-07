@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "referer", "operation": "set", "value": "https://www.youtube.com/" }
+      ]
+    },
+    "condition": {
+      "requestDomains": ["youtube.com", "youtube-nocookie.com"],
+      "resourceTypes": ["sub_frame", "xmlhttprequest", "script", "image", "media", "ping", "other"]
+    }
+  }
+]
